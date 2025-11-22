@@ -1,0 +1,73 @@
+// Initialisation de Three.js
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('threejs-canvas') });
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+// Arrière-plan 3D : formes simples
+const geometryCube = new THREE.BoxGeometry(1, 1, 1);
+const materialCube = new THREE.MeshBasicMaterial({ color: 0x00ff00, wireframe: true });
+const cube = new THREE.Mesh(geometryCube, materialCube);
+scene.add(cube);
+cube.position.set(-5, 0, -10);
+
+const geometrySphere = new THREE.SphereGeometry(0.5, 32, 32);
+const materialSphere = new THREE.MeshBasicMaterial({ color: 0xff0000, wireframe: true });
+const sphere = new THREE.Mesh(geometrySphere, materialSphere);
+scene.add(sphere);
+sphere.position.set(5, 0, -10);
+
+// Positions des diapositives (planes 3D)
+const slides = [];
+const slidePositions = [];
+for (let i = 0; i < 20; i++) {
+    const geometry = new THREE.PlaneGeometry(10, 6);
+    const material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.1 });
+    const plane = new THREE.Mesh(geometry, material);
+    plane.position.set(0, 0, -i * 15); // Espacement en Z
+    scene.add(plane);
+    slides.push(plane);
+    slidePositions.push({ x: 0, y: 0, z: -i * 15 });
+}
+
+camera.position.set(0, 0, 0);
+
+// Variables de navigation
+let currentSlide = 0;
+const totalSlides = 20;
+
+// Fonction pour changer de diapositive
+function changeSlide(index) {
+    if (index < 0 || index >= totalSlides) return;
+    currentSlide = index;
+    // Animation GSAP pour la caméra
+    gsap.to(camera.position, {
+        x: slidePositions[index].x,
+        y: slidePositions[index].y,
+        z: slidePositions[index].z,
+        duration: 1,
+        ease: "power2.inOut"
+    });
+    // Afficher la diapositive correspondante
+    document.querySelectorAll('.slide').forEach((slide, i) => {
+        slide.classList.toggle('active', i === index);
+    });
+}
+
+// Boutons
+document.getElementById('prev-btn').addEventListener('click', () => changeSlide(currentSlide - 1));
+document.getElementById('next-btn').addEventListener('click', () => changeSlide(currentSlide + 1));
+
+// Navigation clavier
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft') changeSlide(currentSlide - 1);
+    if (event.key === 'ArrowRight') changeSlide(currentSlide + 1);
+});
+
+// Navigation tactile (swipe)
+let startX = 0;
+document.addEventListener('touchstart', (e) => {
+    startX = e.touches[0].clientX;
+});
+document.addEventListener('touchend', (e) => {
+    const endX = e.changedTouches
